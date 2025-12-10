@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Threading.Tasks;
+using System.Transactions;
 using Unity.VisualScripting;
 using UnityEngine;
 
@@ -46,9 +47,9 @@ public class NPCManager : MonoBehaviour
         
     }
 
-    public async Task<NPCInfo> SpawnAndGetNPC()
+    public IEnumerator SpawnAndGetNPC(System.Action<NPCInfo> onComplete)
     {
-        await MoveToStart();
+        yield return StartCoroutine(MoveToStart());
 
         currentNPC.gameObject.SetActive(false);
 
@@ -57,32 +58,35 @@ public class NPCManager : MonoBehaviour
 
         currentNPC.gameObject.SetActive(true);
 
-        await MoveToEnd();
+        yield return StartCoroutine(MoveToEnd());
 
-        return currentNPC;
+        onComplete?.Invoke(currentNPC);
     }
 
-    async Task MoveToStart()
+    IEnumerator MoveToStart()
     {
-        Vector3 newPosition = currentNPC.transform.position;
-        while (currentNPC.transform.position.y >= startPosition.position.y)
+        if (currentNPC != null)
         {
-            newPosition.y -= Time.deltaTime * moveSpeed;
-            currentNPC.transform.position = newPosition;
-            await Task.Yield();
+            Vector3 newPosition = currentNPC.transform.position;
+            while (currentNPC.transform.position.y >= startPosition.position.y)
+            {
+                newPosition.y -= Time.deltaTime * moveSpeed;
+                currentNPC.transform.position = newPosition;
+                yield return null;
+            }
         }
     }
 
 
 
-    async Task MoveToEnd()
+    IEnumerator MoveToEnd()
     {
         Vector3 newPosition = currentNPC.transform.position;
         while (currentNPC.transform.position.y <= endPosition.position.y)
         {
             newPosition.y += Time.deltaTime * moveSpeed;
             currentNPC.transform.position = newPosition;
-            await Task.Yield();
+            yield return null;
         }
     }
 
