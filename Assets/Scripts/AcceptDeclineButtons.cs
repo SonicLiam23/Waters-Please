@@ -1,12 +1,26 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.Threading.Tasks;
 using TMPro;
 using UnityEngine;
 
 public class AcceptDeclineButtons : MonoBehaviour
 {
-    NPCManager manager;
+    #region     RESULTS TABLE
+    private static readonly Dictionary<(bool accepted, bool shouldDecline), int> HappinessTable =
+        new()
+        {
+            {(true,  false), +10},  // accepted + shouldAccept
+            {(true,  true),  -10},  // accepted + shouldDecline
+            {(false, false), -20},  // declined + shouldAccept
+            {(false, true),  +5},   // declined + shouldDecline
+        };
+    #endregion
+
+
+    NPCManager NPCmanager;
+    WaterManager waterManager;
     [HideInInspector] public NPCInfo NPC;
     bool canPress;
     // some sort of game manager here, deciding win/lose state and such
@@ -29,40 +43,49 @@ public class AcceptDeclineButtons : MonoBehaviour
     [SerializeField] TextMeshProUGUI[] PrevReqDates;
     [SerializeField] TextMeshProUGUI[] PrevReqReasons;
 
-
+    GameManager gameManager;
 
     private void Start()
     {
-        manager = GetComponent<NPCManager>();
+        gameManager = FindFirstObjectByType<GameManager>();
+        waterManager = FindFirstObjectByType<WaterManager>();
+        NPCmanager = GetComponent<NPCManager>();
         StartCoroutine(NextNPC());
     }
 
     #region BUTTON FUNCTIONALITY
-    public void OnAccept()
+    public void OnDecision(bool accepted)
     {
         if (!canPress) return;
 
-        if (NPC.ShouldDecline)
+        int happinessAddition = 0;
+
+        happinessAddition += HappinessTable[(accepted, NPC.ShouldDecline)];
+
+        if (accepted)
         {
-            // do bad stuff
+            gameManager.AddWater(-waterManager.WaterLevel);
+
+            if (waterManager.WaterLevel > NPC.WaterRequirement)
+            {
+                int diff = waterManager.WaterLevel - NPC.WaterRequirement;
+                happinessAddition += diff * 2;
+            }
         }
+            
 
+        gameManager.AddHappiness(happinessAddition);
 
         StartCoroutine(NextNPC());
-
     }
-
-    public void OnDecline()
-    {
-        if (!canPress) return;
-        StartCoroutine(NextNPC());
-    }
+    public void OnAccept() => OnDecision(true);
+    public void OnDecline() => OnDecision(false);
     #endregion
     private IEnumerator NextNPC()
     {
         canPress = false;
         NPCInfo npcTemp = null;
-        yield return StartCoroutine(manager.SpawnAndGetNPC(result => npcTemp = result));
+        yield return StartCoroutine(NPCmanager.SpawnAndGetNPC(result => npcTemp = result));
         NPC = npcTemp;
 
         IDCompanyName.text = NPC.IDCard.CompanyName;

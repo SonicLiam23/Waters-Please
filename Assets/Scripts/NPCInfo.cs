@@ -3,7 +3,7 @@ using UnityEngine;
 public class NPCInfo : MonoBehaviour
 {
     public bool ShouldDecline;
-    public uint WaterRequirement;
+    public int WaterRequirement;
     public NPCID IDCard;
     public NPCRequestForm RequestForm;
     public NPCPrevRequests PrevRequests;
@@ -11,6 +11,11 @@ public class NPCInfo : MonoBehaviour
 
     private void OnValidate()
     {
+        if (WaterRequirement < 0)
+        {
+            WaterRequirement = 0;
+        }
+
         if (PrevRequests.PreviousRequests.Length > 5)
         {
             System.Array.Resize(ref PrevRequests.PreviousRequests, 5);
